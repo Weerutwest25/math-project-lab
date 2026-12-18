@@ -1,0 +1,108 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project Lab • ครูเอิร์ท</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142b42;font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif}button,select,input{font:inherit;cursor:pointer;color:inherit}button,select{border:1px solid #dbe3e8;background:white;border-radius:12px;min-height:44px;padding:8px 15px;font-weight:600}button:hover{border-color:#169a89}header,.row,nav,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding:16px max(4vw,16px);background:white;border-bottom:1px solid #dae3eb}.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800}.brand b{display:grid;place-items:center;width:42px;height:42px;background:#123b48;color:#82f2c4;border-radius:13px;font-size:25px}small{font-size:13px;color:#506579;display:block;font-weight:500}nav{background:#eef3f7;border-radius:14px;padding:4px;gap:3px}nav button{background:transparent;border:none}button[aria-pressed=true],.primary{background:#123e4b;color:white}main{max-width:1440px;padding:24px 4vw;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px)}h2{font-size:21px}.kicker{color:#007664;font-weight:bold;letter-spacing:1.5px;font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,350px);gap:20px;margin-top:18px}.scene{position:relative;overflow:hidden;border-radius:22px;background:#10283a;color:white;min-height:470px}.scene canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}.scene canvas:active{cursor:grabbing}.tools{position:absolute;bottom:14px;left:0;right:0;justify-content:center;gap:6px}.tools button{background:#132e45e8;border:1px solid #567485;color:white;font-size:14px;padding:7px 11px}.tools button[aria-pressed=true]{background:#8af2cd;color:#133f46}.hud{position:absolute;top:18px;left:20px;pointer-events:none;color:#a4f4de;font-size:14px}.hud span{display:block;color:#e2eef7;font-size:13px}.panel,.log{background:white;border-radius:22px;border:1px solid #dce5eb;padding:21px}#formula{font:600 20px/1.4 Georgia,serif;color:#143c57;background:#eff5fa;padding:13px;border-radius:12px;text-align:center;margin:15px 0}.value{color:#057965;font-weight:700}.control{margin:15px 0}.control input{width:100%;accent-color:#008876;margin:5px 0;min-height:25px}#readout{background:#e4f7f1;color:#145b52;padding:14px;border-radius:14px;margin:14px 0}#readout b{display:block;font-size:24px}#prompt{font-size:15px;margin:14px 0}.log{margin-top:16px;overflow:auto}.log table{width:100%;min-width:370px;border-collapse:collapse;text-align:left}td,th{padding:10px;border-bottom:1px solid #dde6e8}summary{cursor:pointer;color:#007969;font-weight:600}#desc{color:#506479;font-size:15px}.focus .layout{display:block}.focus .scene{height:85dvh}.focus .panel{display:none}button:focus-visible{outline:3px solid #e8a119}#data{display:flex;gap:8px;flex-wrap:wrap}#data input{width:82px;padding:8px;border:1px solid #cbd9df;border-radius:10px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.scene{height:51dvh;min-height:355px}.panel{padding:16px}header{padding:10px 14px}nav{width:100%}nav button{flex:1;font-size:14px;padding:6px}main{padding:16px 12px}.layout,.scene,.panel{min-width:0}.layout{grid-template-columns:minmax(0,1fr)}.tools button{font-size:13px;padding:6px 9px}.tools{bottom:9px}.hud{top:12px;left:14px}.row select{width:100%}}
+</style>
+<header><div class="brand"><b>∑</b><div>Project Lab <small>โครงงานคณิตศาสตร์ · ครูเอิร์ท</small></div></div><nav><button id="vis" aria-pressed="true">Visual · ดูภาพ</button><button id="inter" aria-pressed="false">Interactive · ทดลอง</button></nav></header>
+<main><div class="row"><div><div class="kicker" id="tag"></div><h1 id="title"></h1></div><select aria-label="เลือกบทเรียน" id="topic"><option>01　สะพานพาราโบลา</option><option>02　พับกล่องให้จุมากที่สุด</option><option>03　ถังน้ำทรงกระบอก</option></select></div>
+<div class="layout"><div class="scene" id="stage"><canvas id="cv" aria-label="โมเดล 3 มิติ ลากเพื่อหมุน"></canvas><div class="hud"><b id="legend"></b><span>ลากเพื่อหมุนภาพ · เลื่อนล้อเพื่อซูม</span></div><div class="tools"><button id="rotate">▷ หมุน</button><button id="front">ด้านหน้า</button><button id="scale">ซูม ↻</button><button id="reset">คืนมุม</button><button id="big">ขยาย</button></div></div>
+<div class="panel"><h2 id="heading"></h2><p id="desc"></p><div id="formula"></div><div id="sliders"></div><div id="readout" aria-live="polite"></div><div id="action"></div><p id="prompt"></p><details><summary>ดูแนวคิดและวิธีคำนวณ</summary><p id="solution"></p></details></div></div>
+<div class="log" id="log" hidden><div class="row"><h2>บันทึกการทดลอง</h2><button id="clear">ล้างตาราง</button></div><div id="rows"></div></div></main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const lessons=[
+['สะพานพาราโบลา','กำหนดพื้นสะพานเป็นแนว y = 0 และให้จุดกึ่งกลางอยู่ที่ x = 0','ระยะระหว่างปลายโค้ง L (ม.)',10,30,2,20,'ความสูงยอดโค้ง H (ม.)',2,9,.5,6,'ระยะจากกึ่งกลาง x (ม.)',0,10,.5,4],
+['พับกล่องให้จุมากที่สุด','ตัดมุมกระดาษขนาด 30 × 20 ซม. ทั้งสี่มุมเป็นสี่เหลี่ยมจัตุรัสเท่ากัน แล้วพับขึ้นโดยไม่ปิดฝา','ด้านของมุมที่ตัด x (ซม.)',.5,9.5,.5,3,'มุมพับ (องศา)',0,90,5,90],
+['ถังน้ำทรงกระบอก','จำลองถังทรงกระบอกตั้งตรง วัดรัศมีด้านในและระดับน้ำจากก้นถัง','รัศมี r (ซม.)',10,50,5,30,'ความสูงถัง H (ซม.)',40,120,5,80,'ระดับน้ำ (%)',0,100,5,60]];
+let topic=0,lab=false,values=lessons.map(a=>[a[6],a[11],a[16]]),logs=[[],[],[]],angle=-.46,tilt=.38,zoom=1,auto=false,W,H,S,faces=[],tags=[];
+const n=x=>Number(x.toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3});
+function mount(){
+ const l=lessons[topic];$('title').textContent=l[0];$('desc').textContent=l[1];$('tag').textContent='3D LAB   /   0'+(topic+1);
+ $('vis').setAttribute('aria-pressed',!lab);$('inter').setAttribute('aria-pressed',lab);$('heading').textContent=lab?'เปลี่ยนค่าแล้วเปรียบเทียบ':'สังเกตแบบจำลอง';$('log').hidden=!lab;
+ $('sliders').innerHTML='';$('action').innerHTML='';document.querySelector('details').open=false;
+ for(let i=0;i<(topic===1?2:3);i++){
+ const j=2+5*i,el=document.createElement('div');el.className='control';
+ el.innerHTML='<div class="row"><label for="i'+i+'">'+l[j]+'</label><span class="value" id="o'+i+'"></span></div><input id="i'+i+'" type="range" min="'+l[j+1]+'" max="'+l[j+2]+'" step="'+l[j+3]+'" value="'+values[topic][i]+'">';
+ $('sliders').append(el);const inp=$('i'+i);inp.hidden=!lab;inp.oninput=()=>{values[topic][i]=+inp.value;refresh()}
+ }
+ const add=(s,f)=>{const b=document.createElement('button');b.textContent=s;b.className='primary';b.onclick=f;$('action').append(b)};
+ if(lab)add('＋ บันทึกผล',()=>{logs[topic].push([...values[topic]]);table()});else add('ลองปรับค่าด้วยตัวเอง →',()=>{lab=true;mount()});
+ refresh();table()
+}
+function result([a,b,c]){return topic===0?b*(1-4*c*c/(a*a)):topic===1?a*(30-2*a)*(20-2*a):Math.PI*a*a*b*c/100000}
+function table(){
+ const names=[['L (ม.)','H (ม.)','x (ม.)','y (ม.)'],['x (ซม.)','มุมพับ','ความจุเมื่อพับ 90° (ซม.³)'],['r (ซม.)','H (ซม.)','ระดับ (%)','น้ำ (ลิตร)']][topic];
+ $('rows').innerHTML=logs[topic].length?'<table><tr><th>ครั้ง</th>'+names.map(s=>'<th>'+s+'</th>').join('')+'</tr>'+logs[topic].map((v,i)=>'<tr><td>'+(i+1)+'</td>'+[...v.slice(0,names.length-1),result(v)].map(x=>'<td>'+n(x)+'</td>').join('')+'</tr>').join('')+'</table>':'ปรับค่าแล้วกดบันทึกผล เพื่อเปรียบเทียบในหน้านี้';
+}
+function refresh(){
+ const v=values[topic];if(!topic){$('i2').max=v[0]/2;v[2]=Math.min(v[2],v[0]/2);$('i2').value=v[2]}
+ v.forEach((x,i)=>{if(x!==undefined&&$('o'+i))$('o'+i).textContent=n(x)});
+ const [a,b,c]=v,r=n(result(v));
+ $('formula').textContent=['y = H (1 − 4x² / L²)','V = x (30 − 2x) (20 − 2x)','V = πr²h'][topic];
+ $('legend').textContent=['เส้นประสีทอง • จุดวัดความสูง','สีทอง • ส่วนที่พับขึ้น','สีฟ้า • น้ำในถัง'][topic];
+ $('readout').innerHTML=[`ที่ระยะ ${c} ม. จากกลางสะพาน<b>สูง ${r} เมตร</b>`,`ความจุเมื่อพับครบ 90°<b>${r} ซม.³</b>ฐาน ${30-2*a} × ${20-2*a} ซม.`,`ระดับน้ำ ${n(b*c/100)} ซม.<b>≈ ${r} ลิตร</b>`][topic];
+ $('prompt').textContent=['ถ้าเลื่อนจุดวัดไปครึ่งทางระหว่างยอดกับปลายโค้ง ความสูงจะเหลือกี่ส่วนของ H?','ลองตัดมุมยาว 3, 4 และ 5 ซม. แบบใดจุมากที่สุดในสามแบบนี้?','ถ้าเพิ่มรัศมีเป็นสองเท่าโดยระดับน้ำสูงเท่าเดิม ปริมาตรจะเปลี่ยนอย่างไร?'][topic];
+ $('solution').textContent=[`แทน x = L/4 จะได้ y = 3H/4 ที่จุดปัจจุบัน y = ${b} × (1 − 4 × ${c}² / ${a}²) = ${r} ม. โดยประมาณ`,'ความกว้างและยาวลดด้านละ 2x ความสูงคือ x เมื่อพับตั้งฉาก ปริมาตรตามลำดับคือ 1,008, 1,056 และ 1,000 ซม.³ จึงเลือก 4 ซม. ในสามแบบนี้',`พื้นที่ฐานแปรตาม r² จึงเพิ่มเป็น 4 เท่า ตอนนี้ V = π × ${a}² × ${n(b*c/100)} ซม.³ หาร 1,000 เพื่อเปลี่ยนเป็นลิตร`][topic];draw()
+}
+function proj([x,y,z]){let u=x*Math.cos(angle)-z*Math.sin(angle),w=x*Math.sin(angle)+z*Math.cos(angle),d=w*Math.cos(tilt)+y*Math.sin(tilt),k=S*60/(60-d);return [W/2+k*u,H*.51-k*(y*Math.cos(tilt)-w*Math.sin(tilt)),d]}
+function path(pts,fill,line,width=1,dash=[]){ctx.beginPath();pts.forEach(([x,y])=>ctx.lineTo(x,y));if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}if(line){ctx.setLineDash(dash);ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])}}
+function face(pts,c,line){let q=pts.map(proj);faces.push([q.reduce((a,b)=>a+b[2],0)/q.length,q,c,line])}
+function rod(a,b,c,r){let u=proj(a),v=proj(b);faces.push([(u[2]+v[2])/2,[u,v],null,c,Math.max(1,r*S)])}
+function block(x,y,z,w,h,d,col){let ring=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([i,k])=>[x+i/2,y,z+k/2]),top=ring.map(([i,j,k])=>[i,j+h,k]);for(let i=0;i<4;i++){let j=(i+1)%4;face([ring[i],ring[j],top[j],top[i]],col[i%2+1])}face(top,col[0])}
+function label(pt,str,col='#b3fce2'){const [x,y]=proj(pt);ctx.font='bold 14px system-ui';let w=ctx.measureText(str).width+18;const a=Math.max(w/2+5,Math.min(W-w/2-5,x)),b=Math.max(68,Math.min(H-82,y));ctx.fillStyle='#0c2336ee';ctx.fillRect(a-w/2,b-14,w,28);ctx.textAlign='center';ctx.fillStyle=col;ctx.fillText(str,a,b+5)}
+function draw(){
+ if(!W)return;const v=values[topic],[a,b,c]=v;faces=[];tags=[];S=Math.min(W/(topic===0?26:23),H/(topic===0?18:24))*zoom;
+ let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#112239');grad.addColorStop(1,'#19495a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ for(let i=-22;i<=22;i+=2){for(let j=0;j<2;j++)path([-22,22].map(k=>proj(j?[k,-6,i]:[i,-6,k])),null,'#7adad924')}
+ const gold='#ffcb67',mint='#6af4cd',slate=['#d2e1e3','#8da7b7','#577689'];
+ if(topic===0){
+ let f=Math.min(20/a,8/b),L=a*f,Y=-2.2,y=x=>Y+b*f*(1-4*x*x/(L*L));
+ for(let i=-10;i<10;i++)for(let j=-6;j<6;j++)face([[i,-5,j],[i+1,-5,j],[i+1,-5,j+1],[i,-5,j+1]],(i+j)%3?'#19748e':'#207f97','#287f96');
+ for(let side of [-1,1])block(side*L*.44,-5,0,1.1,2.55,4.6,slate);
+ for(let i=0;i<40;i++){
+ let x=-L/2+i*L/40,t=x+L/40;
+ block((x+t)/2,Y-.38,0,L/40+.014,.38,3.5,['#476277','#253d53','#344c65']);
+ if(i%3===0)rod([x,Y+.02,0],[t,Y+.02,0],gold,.08);
+ for(const z of [-1.65,1.65]){
+ rod([x,y(x),z],[t,y(t),z],mint,.22);
+ if(i%2===0)rod([x,Y,z],[x,y(x),z],'#b4dbeb',.041);
+ rod([x,Y,z],[t,Y,z],'#bfe4e6',.13)}
+ if(i%5===0)rod([x,y(x),-1.65],[x,y(x),1.65],'#42b9ac',.11)
+ }
+ const x=c*f;tags.push(()=>{path([[x,Y,1.67],[x,y(x),1.67]].map(proj),null,gold,3,[5,4]);label([x,y(x)+.95,1.7],'y ≈ '+n(result(v))+' m',gold);label([0,Y-1.15,2],'L = '+a+' m')})
+ }else if(topic===1){
+ const f=.59,w=(15-a)*f,d=(10-a)*f,r=b*Math.PI/180,t=a*f*Math.cos(r),h=a*f*Math.sin(r),y=-h/2;
+ face([[-w,y,-d],[w,y,-d],[w,y,d],[-w,y,d]],'#39c1a2',mint);
+ for(let s of [-1,1]){
+ face([[-w,y,s*d],[w,y,s*d],[w,y+h,s*(d+t)],[-w,y+h,s*(d+t)]],s>0?'#ffae4ecf':'#bd6c28',gold);
+ face([[s*w,y,-d],[s*w,y,d],[s*(w+t),y+h,d],[s*(w+t),y+h,-d]],'#e1943ae6',gold)}
+ tags.push(()=>{label([0,y,d+1.2],(30-2*a)+' cm');label([w+t,y+h+.9,0],'x = '+a+' cm',gold)})
+ }else{
+ const f=Math.min(14/b,7/a),r=a*f,h=b*f,y=-h/2,u=y+h*c/100,ring=Y=>Array.from({length:64},(_,i)=>[r*Math.cos(i*Math.PI/32),Y,r*Math.sin(i*Math.PI/32)]);
+ let bottom=ring(y),top=ring(-y),water=ring(u);
+ face(bottom,'#264967');for(let i=0;i<64;i++){let j=(i+1)%64;
+ if(c)face([bottom[i],bottom[j],water[j],water[i]],'rgba(24,156,227,'+(.55+.23*Math.sin(i*.098))+')');
+ face([bottom[i],bottom[j],top[j],top[i]],'#cefaff12');rod(top[i],top[j],'#c4f7fa',.09);rod(bottom[i],bottom[j],'#94c6d4',.07)}
+ if(c)face(water,'#53d5f3db','#a6fafa');
+ tags.push(()=>{path([[0,-y,0],[r,-y,0]].map(proj),null,gold,3);label([0,-y+.9,0],'r = '+a+' cm',gold);label([r,u,0],c+'%');for(let i=0;i<=10;i++)path([[r,y+h*i/10,0],[r+.42,y+h*i/10,0]].map(proj),null,'#fff',2)})
+ }
+ faces.sort((a,b)=>a[0]-b[0]);for(const [,q,col,line,width] of faces)path(q,col,line,width);tags.forEach(fn=>fn())
+}
+function resize(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;let k=Math.min(devicePixelRatio||1,1.7);cv.width=W*k;cv.height=H*k;ctx.setTransform(k,0,0,k,0,0);draw()}
+new ResizeObserver(resize).observe(cv);
+let drag=null;
+cv.onpointerdown=e=>{stop();cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,angle,tilt]};
+cv.onpointermove=e=>{if(!drag)return;angle=drag[2]+(e.clientX-drag[0])*.012;tilt=Math.min(1.53,Math.max(.035,drag[3]+(e.clientY-drag[1])*.009));draw()};
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>drag=null;
+cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));draw()};
+let raf=0,last=0;function stop(){auto=false;cancelAnimationFrame(raf);$('rotate').textContent='▷ หมุน';$('rotate').setAttribute('aria-pressed',false)}
+function spin(t){if(!auto)return;if(t-last>34){angle+=.014;draw();last=t}raf=requestAnimationFrame(spin)}
+$('rotate').onclick=()=>{if(auto)return stop();auto=true;$('rotate').textContent='Ⅱ หยุด';$('rotate').setAttribute('aria-pressed',true);spin(0)};
+$('reset').onclick=()=>{stop();angle=-.46;tilt=topic===1?.76:.38;zoom=1;draw()};
+$('front').onclick=()=>{stop();angle=0;tilt=.035;draw()};
+$('scale').onclick=()=>{zoom=zoom>=1.75?.75:zoom+.25;draw()};
+$('big').onclick=()=>{let on=document.body.classList.toggle('focus');$('big').textContent=on?'ย่อ':'ขยาย';requestAnimationFrame(()=>$('stage').scrollIntoView({block:'center'}))};
+$('topic').onchange=e=>{topic=e.target.selectedIndex;mount();$('reset').click()};
+$('vis').onclick=()=>{lab=false;mount()};$('inter').onclick=()=>{lab=true;document.body.classList.remove('focus');$('big').textContent='ขยาย';mount()};
+$('clear').onclick=()=>{logs[topic]=[];table()};window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data==='lab23-stop'){stop();return}if(e.data==='lab23-visual'||e.data==='lab23-interactive'){document.body.classList.remove('focus');$('big').textContent='ขยาย';$(e.data==='lab23-visual'?'vis':'inter').click();resize();window.scrollTo(0,0)}});mount();resize()
+</script></html>
